@@ -222,7 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 data/
-outputs/
+outputs/*
+!outputs/results/
+!outputs/plots/
+outputs/results/nyu_DA3-SMALL_median.csv
 .venv/
 *.npy
 *.mat

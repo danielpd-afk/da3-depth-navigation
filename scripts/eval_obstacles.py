@@ -15,6 +15,7 @@ Examples:
   python scripts/eval_obstacles.py --dataset nyu --model DA3METRIC-LARGE --align none
   python scripts/eval_obstacles.py --dataset kitti --model DA3-LARGE
   python scripts/eval_obstacles.py --dataset nyu --model DA3-LARGE --strategy largest --no-gravity  # ablation
+  python scripts/eval_obstacles.py --dataset nyu --model DA3-LARGE --strategy threshold   # baseline: no ground removal
 """
 import argparse
 import os
@@ -31,7 +32,7 @@ from src.da3 import load_prediction
 from src.datasets import DATASETS, get_dataset
 from src.metrics import ALIGNERS
 from src.obstacles import (backproject, classify, fit_floor_from_labels, fit_ground_plane,
-                           mask_metrics, overlay, plane_error, FREE, OBSTACLE)
+                           mask_metrics, overlay, plane_error, FREE, IGNORE, OBSTACLE)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dataset", default="nyu", choices=sorted(DATASETS))
@@ -41,8 +42,10 @@ ap.add_argument("--align", default="median", choices=["median", "lstsq", "none"]
                 help="'none' for metric-depth models (no GT used = realistic setting)")
 ap.add_argument("--safety", type=float, default=None,
                 help="safety distance in meters (default: 3 for NYUv2, 10 for KITTI)")
-ap.add_argument("--strategy", default="lowest", choices=["lowest", "largest"],
-                help="how the predicted ground plane is chosen among horizontal planes")
+ap.add_argument("--strategy", default="lowest", choices=["lowest", "largest", "threshold"],
+                help="how the predicted ground plane is chosen among horizontal planes; "
+                     "'threshold' = baseline without ground removal: every pixel closer than the "
+                     "safety distance is an obstacle (and nothing is free space)")
 ap.add_argument("--no-gravity", action="store_true",
                 help="ignore the known gravity direction and assume a level camera (ablation)")
 ap.add_argument("--vis", type=int, default=5, help="save figures for the first N images")
@@ -96,8 +99,14 @@ for i in range(n):
     # GT is valid. Same crop as the GT, so the RANSAC doesn't use e.g. NYU's white border.
     pred_valid = np.isfinite(pred) & (pred > 0) & ds.crop_mask(H, W)
     up = None if args.no_gravity else item["up"]
-    pred_labels, pred_plane, _ = classify(pred, K, pred_valid, safety_dist=safety,
-                                          strategy=args.strategy, up=up, **ds.OBSTACLE_KW)
+    if args.strategy == "threshold":
+        # baseline: depth threshold only. classify() falls back to exactly this when given no plane.
+        pred_labels = np.full(pred.shape, IGNORE, dtype=np.uint8)
+        pred_labels[pred_valid & (pred < safety)] = OBSTACLE
+        pred_plane = None
+    else:
+        pred_labels, pred_plane, _ = classify(pred, K, pred_valid, safety_dist=safety,
+                                              strategy=args.strategy, up=up, **ds.OBSTACLE_KW)
     ang_err, h_err = plane_error(pred_plane, ref_plane)
 
     obs = mask_metrics(pred_labels == OBSTACLE, ref_labels == OBSTACLE, mask)

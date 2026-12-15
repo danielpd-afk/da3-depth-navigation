@@ -27,7 +27,7 @@ RES, PLOTS = "outputs/results", "outputs/plots"
 os.makedirs(PLOTS, exist_ok=True)
 
 DEPTH_RE = re.compile(r"^depth_([a-z]+)_(.+)_(median|lstsq|none)\.csv$")
-OBST_RE = re.compile(r"^obstacles_([a-z]+)_(.+?)_(median|lstsq|none)_(lowest|largest)(_nograv)?_s([\d.]+)\.csv$")
+OBST_RE = re.compile(r"^obstacles_([a-z]+)_(.+?)_(median|lstsq|none)_(lowest|largest|threshold)(_nograv)?_s([\d.]+)\.csv$")
 DEPTH_METRICS = ["abs_rel", "sq_rel", "rmse", "rmse_log", "delta1", "delta2", "delta3"]
 OBST_METRICS = ["obs_iou", "obs_precision", "obs_recall", "free_iou", "free_precision", "free_recall",
                 "plane_angle_err_deg", "cam_height_rel_err"]

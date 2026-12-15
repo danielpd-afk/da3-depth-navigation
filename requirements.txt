@@ -1,7 +1,5 @@
 torch
 torchvision
-open3d
-scikit-learn
 matplotlib
 h5py
 scipy
